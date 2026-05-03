@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="site-title">Mixy Store - Premium APKs</title>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-auth-compat.js"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --accent: #00d2ff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            background: #0f0c29; 
+            color: white; 
+            min-height: 100vh; 
+            transition: background 0.5s ease;
+            background-attachment: fixed;
+            background-size: cover;
+        }
+
+        .hidden { display: none !important; }
+        .container { max-width: 1200px; margin: auto; padding: 0 20px; }
+
+        /* Welcome Screen */
+        #welcome-screen {
+            height: 100vh; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; text-align: center;
+        }
+        #welcome-name { font-size: 3.5rem; background: linear-gradient(to right, #00d2ff, #9d50bb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Auth Panel */
+        #auth-panel { height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .auth-card { 
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(20px); 
+            padding: 40px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);
+            width: 90%; max-width: 400px; text-align: center;
+        }
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 15px; border-radius: 12px; 
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; outline: none; 
+        }
+
+        /* Store Panel */
+        header { 
+            padding: 20px; display: flex; justify-content: space-between; align-items: center; 
+            background: rgba(0,0,0,0.2); backdrop-filter: blur(15px); position: sticky; top: 0; z-index: 1000;
+        }
+        .logo-box { display: flex; align-items: center; gap: 10px; }
+        #web-logo { height: 35px; border-radius: 5px; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; margin-top: 30px; }
+        .app-card { 
+            background: rgba(255,255,255,0.05); padding: 25px; border-radius: 20px; 
+            text-align: center; border: 1px solid rgba(255,255,255,0.1); transition: 0.3s;
+        }
+        .app-card:hover { transform: translateY(-10px); border-color: var(--accent); background: rgba(255,255,255,0.08); }
+        .app-card img { width: 80px; height: 80px; border-radius: 20px; margin-bottom: 15px; object-fit: cover; }
+
+        .btn { 
+            background: var(--accent); color: white; padding: 12px 25px; border-radius: 12px; 
+            border: none; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block;
+        }
+
+        /* Details */
+        #details-panel { padding: 40px 0; }
+        .details-card { 
+            background: rgba(255,255,255,0.05); padding: 40px; border-radius: 30px; 
+            text-align: center; border: 1px solid rgba(255,255,255,0.1); 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. WELCOME -->
+    <div id="welcome-screen">
+        <h1 id="welcome-name">Loading...</h1>
+        <p id="welcome-tag">Your Premium APK Destination</p><br>
+        <button class="btn" onclick="startApp()">Explore Store</button>
+    </div>
+
+    <!-- 2. AUTH -->
+    <div id="auth-panel" class="hidden">
+        <div class="auth-card">
+            <h2 id="auth-title">Login</h2><br>
+            <input type="email" id="email" placeholder="Email Address">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="btn" style="width:100%" onclick="handleAuth()">Continue</button>
+            <p onclick="toggleAuth()" style="margin-top:20px; cursor:pointer; opacity:0.7; font-size:0.9rem;">Switch to <b>Sign Up / Login</b></p>
+        </div>
+    </div>
+
+    <!-- 3. MAIN STORE -->
+    <div id="store-panel" class="hidden">
+        <header>
+            <div class="logo-box">
+                <img src="" id="web-logo">
+                <span id="nav-site-name" style="font-weight:bold; font-size:1.2rem;">Store</span>
+            </div>
+            <button onclick="logout()" style="background:none; border:1px solid #ff7675; color:#ff7675; padding:5px 12px; border-radius:8px; cursor:pointer; font-size:0.8rem;">Logout</button>
+        </header>
+        <div class="container">
+            <div id="app-grid" class="grid"></div>
+        </div>
+    </div>
+
+    <!-- 4. APP DETAILS -->
+    <div id="details-panel" class="hidden">
+        <div class="container">
+            <button onclick="showStore()" style="background:none; border:none; color:white; cursor:pointer; margin-bottom:20px;">← Back to Home</button>
+            <div id="details-view" class="details-card"></div>
+        </div>
+    </div>
+
+    <script>
+              const firebaseConfig = {
+                  apiKey: "AIzaSyCZBTrT2tNESga51JvZEHiV2lVWx2JPu2g",
+                    authDomain: "apk-store-b5719.firebaseapp.com",
+                      projectId: "apk-store-b5719",
+                        storageBucket: "apk-store-b5719.firebasestorage.app",
+                          messagingSenderId: "165474460621",
+                            appId: "1:165474460621:web:ce6a8834fb9bfc312b1a84",
+                              measurementId: "G-XXQJXTLS7L"
+                              };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let isLoginMode = true;
+
+        // --- REAL-TIME SETTINGS SYNC (Name, Logo, BG) ---
+        db.ref('settings').on('value', s => {
+            const v = s.val();
+            if(v) {
+                // Update Name
+                if(v.siteName) {
+                    document.getElementById('site-title').innerText = v.siteName;
+                    document.getElementById('welcome-name').innerText = v.siteName;
+                    document.getElementById('nav-site-name').innerText = v.siteName;
+                }
+                // Update BG
+                if(v.bgGradient) document.body.style.background = v.bgGradient;
+                // Update Logo
+                if(v.logoUrl) document.getElementById('web-logo').src = v.logoUrl;
+            }
+        });
+
+        function startApp() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            if(auth.currentUser) showStore();
+            else document.getElementById('auth-panel').classList.remove('hidden');
+        }
+
+        function toggleAuth() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "Login" : "Sign Up";
+        }
+
+        function handleAuth() {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('pass').value;
+            if(isLoginMode) {
+                auth.signInWithEmailAndPassword(e,p).catch(err => alert(err.message));
+            } else {
+                auth.createUserWithEmailAndPassword(e,p).then(res => {
+                    db.ref('users/' + res.user.uid).set({ email: e, joinedAt: new Date().toLocaleString() });
+                }).catch(err => alert(err.message));
+            }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                document.getElementById('auth-panel').classList.add('hidden');
+                document.getElementById('welcome-screen').classList.add('hidden');
+                document.getElementById('store-panel').classList.remove('hidden');
+                loadApps();
+            }
+        });
+
+        function loadApps() {
+            db.ref('apps').on('value', s => {
+                const grid = document.getElementById('app-grid');
+                grid.innerHTML = "";
+                const data = s.val();
+                if(data) {
+                    Object.keys(data).forEach(k => {
+                        const a = data[k];
+                        grid.innerHTML += `
+                            <div class="app-card">
+                                <img src="${a.logo}">
+                                <h3>${a.name}</h3>
+                                <p style="font-size:0.8rem; opacity:0.6; margin:10px 0;">Premium / MOD</p>
+                                <button class="btn" onclick="openDetails('${k}')">View Details</button>
+                            </div>`;
+                    });
+                }
+            });
+        }
+
+        function openDetails(id) {
+            db.ref('apps/'+id).once('value', s => {
+                const a = s.val();
+                document.getElementById('details-view').innerHTML = `
+                    <img src="${a.logo}" style="width:120px; height:120px; border-radius:25px;">
+                    <h1 style="margin-top:20px;">${a.name}</h1>
+                    <p style="margin:20px 0; opacity:0.8; line-height:1.6;">${a.desc}</p>
+                    <a href="${a.fileUrl}" class="btn" style="width:100%; padding:15px;" download>Download APK Now</a>
+                `;
+                document.getElementById('store-panel').classList.add('hidden');
+                document.getElementById('details-panel').classList.remove('hidden');
+            });
+        }
+
+        function showStore() { 
+            document.getElementById('details-panel').classList.add('hidden'); 
+            document.getElementById('store-panel').classList.remove('hidden'); 
+        }
+
+        function logout() { auth.signOut().then(() => location.reload()); }
+    </script>
+</body>
+</html>
